@@ -1,6 +1,7 @@
 import csv
 import io
 import json
+import math
 import os
 import re
 import time
@@ -89,6 +90,7 @@ model = genai.GenerativeModel("gemini-2.5-flash")
 
 # Cache sementara di server
 CACHE_TTL = 60 * 30  # 30 menit
+PER_PAGE = 9        # jumlah rumah sakit per halaman pencarian
 
 
 class SearchCache(db.Model):
@@ -275,16 +277,35 @@ def ambil_top10(daftar):
     return [t["name"] for t in top10], [t["rating"] for t in top10]
 
 
-def render_index(daftar, kota, cuaca):
-    labels, values = ambil_top10(daftar)
+def render_index(daftar, kota, cuaca, page=1, q=""):
+    labels, values = ambil_top10(daftar)  # grafik selalu dari seluruh hasil
+
+    tampil = daftar
+    if q:
+        kata = q.lower()
+        tampil = [t for t in daftar if kata in f"{t['name']} {t['type']} {t['address']}".lower()]
+
+    total = len(tampil)
+    total_pages = max(1, math.ceil(total / PER_PAGE))
+    page = min(max(page, 1), total_pages)
+    awal = (page - 1) * PER_PAGE
+    items = tampil[awal:awal + PER_PAGE]
+
     # NOTE: nama variabel `tempat_wisata` dipertahankan agar template lama tetap jalan.
     return render_template(
         "index.html",
-        tempat_wisata=daftar,
+        tempat_wisata=items,
         kota=kota,
         cuaca=cuaca,
         chart_labels=labels,
         chart_values=values,
+        total=total,            # jumlah hasil setelah filter
+        total_all=len(daftar),  # jumlah seluruh hasil
+        page=page,
+        total_pages=total_pages,
+        q=q,
+        awal=awal + 1 if total else 0,
+        akhir=awal + len(items),
         active_page="search",
     )
 
@@ -326,12 +347,14 @@ def search():
         cache_id = save_cache(kota, daftar, cuaca)
         session["cache_id"] = cache_id
         session["last_kota"] = kota
-        return render_index(daftar, kota, cuaca)
+        return redirect(url_for("search", kota=kota))
 
     # GET: ambil dari cache
     data = get_cache(session.get("cache_id"), query_kota or None)
     if data:
-        return render_index(data["results"], data["kota"], data.get("cuaca"))
+        page = request.args.get("page", 1, type=int)
+        q = request.args.get("q", "").strip()
+        return render_index(data["results"], data["kota"], data.get("cuaca"), page, q)
 
     return render_template("index.html", active_page="search")
 
@@ -443,7 +466,8 @@ def detail(id):
         cuaca = get_weather_by_city(kota)
 
     # `tempat` = data rumah sakit (nama variabel dipertahankan untuk template)
-    return render_template("detail.html", tempat=tempat, kota=kota, cuaca=cuaca, active_page="search")
+    return render_template("detail.html", tempat=tempat, kota=kota, cuaca=cuaca,
+                           page=request.args.get("page", 1, type=int), active_page="search")
 
 
 @app.route("/about")

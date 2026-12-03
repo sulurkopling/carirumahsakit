@@ -100,7 +100,7 @@
     <form method="POST" action="/search" class="d-flex justify-content-center">
       <input type="text" name="kota" class="form-control w-50 me-2" placeholder="Masukkan nama kota (contoh: Yogyakarta)" value="{{ kota or '' }}">
       <button type="submit" class="btn btn-primary">🔍 Cari</button>
-      {% if tempat_wisata %}
+      {% if total_all %}
         <a href="{{ url_for('export_csv') }}" class="btn btn-success ms-2" style="border-radius: 20px; font-weight: 600;">
           <i class="bi bi-file-earmark-spreadsheet"></i> Unduh CSV
         </a>
@@ -111,15 +111,25 @@
       <div class="alert alert-warning text-center mt-4">{{ pesan }}</div>
     {% endif %}
 
-{% if tempat_wisata %}
+{% if total_all %}
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-5">
     <h4 class="mb-0">
       Hasil untuk: <span class="text-primary">{{ kota }}</span>
-      <small class="text-muted fs-6">({{ tempat_wisata | length }} rumah sakit, urut rating tertinggi)</small>
+      <small class="text-muted fs-6">({{ total_all }} rumah sakit, urut rating tertinggi)</small>
     </h4>
   </div>
 
-  <input type="text" id="filter-rs" class="form-control mt-3" placeholder="Filter hasil: ketik nama, jenis, atau alamat...">
+  <form method="GET" action="{{ url_for('search') }}" id="filter-form" class="mt-3">
+    <input type="hidden" name="kota" value="{{ kota }}">
+    <input type="search" name="q" id="filter-q" value="{{ q }}" class="form-control" autocomplete="off"
+           placeholder="Filter hasil: ketik nama, jenis, atau alamat (otomatis menyaring)...">
+  </form>
+
+  {% if tempat_wisata %}
+    <p class="text-muted small mt-3 mb-0">Menampilkan {{ awal }}–{{ akhir }} dari {{ total }} rumah sakit{% if q %} (filter: "{{ q }}"){% endif %}</p>
+  {% else %}
+    <div class="alert alert-secondary text-center mt-4">Tidak ada rumah sakit yang cocok dengan "{{ q }}".</div>
+  {% endif %}
 
   <div class="row mt-3" id="daftar-rs">
     {% for tempat in tempat_wisata %}
@@ -165,13 +175,35 @@
               </p>
             {% endif %}
 
-            <a href="{{ url_for('detail', id=tempat.id, kota=kota) }}" class="btn btn-primary btn-sm w-100 mt-auto">Lihat Detail</a>
+            <a href="{{ url_for('detail', id=tempat.id, kota=kota, page=page) }}" class="btn btn-primary btn-sm w-100 mt-auto">Lihat Detail</a>
           </div>
 
         </div>
       </div>
     {% endfor %}
   </div>
+
+  {% if total_pages > 1 %}
+  <nav aria-label="Halaman hasil" class="mt-2">
+    <ul class="pagination justify-content-center flex-wrap">
+      <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+        <a class="page-link" href="{{ url_for('search', kota=kota, q=q, page=page-1) }}">&laquo; Sebelumnya</a>
+      </li>
+      {% for p in range(1, total_pages + 1) %}
+        {% if p == 1 or p == total_pages or (p >= page - 2 and p <= page + 2) %}
+          <li class="page-item {% if p == page %}active{% endif %}">
+            <a class="page-link" href="{{ url_for('search', kota=kota, q=q, page=p) }}">{{ p }}</a>
+          </li>
+        {% elif p == page - 3 or p == page + 3 %}
+          <li class="page-item disabled"><span class="page-link">…</span></li>
+        {% endif %}
+      {% endfor %}
+      <li class="page-item {% if page >= total_pages %}disabled{% endif %}">
+        <a class="page-link" href="{{ url_for('search', kota=kota, q=q, page=page+1) }}">Berikutnya &raquo;</a>
+      </li>
+    </ul>
+  </nav>
+  {% endif %}
 
   <div class="chart-container">
     <h5 class="text-center mb-3">Top 10 Rumah Sakit di {{ kota }} (Rating)</h5>
@@ -210,6 +242,22 @@
       const chartLabels = JSON.parse(canvas.dataset.labels);
       const chartValues = JSON.parse(canvas.dataset.values);
 
+      // Filter otomatis: submit sebentar setelah berhenti mengetik; tanda ✕ / kosong = reset
+      const fForm = document.getElementById('filter-form');
+      const fInput = document.getElementById('filter-q');
+      if (fForm && fInput) {
+        let timer;
+        fInput.addEventListener('input', () => {
+          clearTimeout(timer);
+          timer = setTimeout(() => fForm.submit(), 600);
+        });
+        fInput.addEventListener('search', () => { clearTimeout(timer); fForm.submit(); });
+        if (fInput.value) {  // kembalikan fokus ke kolom setelah halaman dimuat ulang
+          fInput.focus();
+          fInput.setSelectionRange(fInput.value.length, fInput.value.length);
+        }
+      }
+
       new Chart(canvas, {
         type: 'bar',
         data: {
@@ -218,17 +266,6 @@
         },
         options: { responsive: true, scales: { y: { beginAtZero: true, max: 5 } } }
       });
-
-      // Filter kartu rumah sakit
-      const filter = document.getElementById('filter-rs');
-      if (filter) {
-        filter.addEventListener('input', function() {
-          const q = this.value.toLowerCase();
-          document.querySelectorAll('.item-rs').forEach(el => {
-            el.style.display = el.innerText.toLowerCase().includes(q) ? '' : 'none';
-          });
-        });
-      }
     });
   </script>
   {% endif %}

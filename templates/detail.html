@@ -133,7 +133,7 @@
 
         <!-- Aksi -->
         <div class="d-flex justify-content-between align-items-center mt-4 flex-wrap gap-2">
-          <a href="{{ url_for('search', kota=kota) }}" class="btn btn-back">⬅ Kembali</a>
+          <a href="{{ url_for('search', kota=kota, page=page|default(1)) }}" class="btn btn-back">⬅ Kembali</a>
 
           <form action="{{ url_for('add_favorite') }}" method="POST" class="d-inline m-0">
               <input type="hidden" name="place_name" value="{{ tempat.name }}">
