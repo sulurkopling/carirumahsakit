@@ -45,7 +45,15 @@ GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 # (tanpa login, memakai cookie anonim)
 # --------------------------------------------
 # Di Vercel: isi DATABASE_URL (Postgres, mis. Neon/Supabase). Lokal: otomatis SQLite.
-DATABASE_URL = os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL") or "sqlite:///travelinsight.db"
+DATABASE_URL = os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL")
+if not DATABASE_URL:
+    if os.getenv("VERCEL"):
+        # Filesystem Vercel read-only kecuali /tmp. Ini hanya penyelamat agar situs tidak crash;
+        # data di sini TIDAK permanen. Isi DATABASE_URL di Settings -> Environment Variables.
+        print("PERINGATAN: DATABASE_URL belum diatur, memakai SQLite sementara di /tmp.")
+        DATABASE_URL = "sqlite:////tmp/travelinsight.db"
+    else:
+        DATABASE_URL = "sqlite:///travelinsight.db"
 if DATABASE_URL.startswith("postgres://"):
     DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
 app.config["SQLALCHEMY_DATABASE_URI"] = DATABASE_URL
