@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ app_name }} | Pencarian Rumah Sakit</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(to bottom right, #00b4d8, #0077b6);
+      color: #023e8a;
+      min-height: 100vh;
+    }
+    .navbar { background: rgba(0, 0, 0, 0.25); }
+    .nav-link { color: #fff !important; opacity: 0.8; transition: 0.3s; }
+    .nav-link:hover, .nav-link.active-nav {
+      color: #90e0ef !important;
+      opacity: 1;
+      border-bottom: 2px solid #90e0ef;
+    }
+    .content {
+      background: white;
+      border-radius: 15px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+      padding: 30px;
+      margin-top: 30px;
+    }
+    .card {
+      border: none;
+      border-radius: 15px;
+      overflow: hidden;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+      transition: transform 0.2s;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+    .card:hover { transform: scale(1.03); }
+    .card-img-top { height: 200px; object-fit: cover; width: 100%; }
+    .card-body {
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .card-title { font-size: 1.05rem; font-weight: 600; color: #023e8a; }
+    .card-text { font-size: 0.9rem; color: #555; }
+    .btn-primary { background-color: #0077b6; border: none; border-radius: 20px; font-weight: 600; }
+    .btn-primary:hover { background-color: #0096c7; }
+    .chart-container { margin-top: 40px; background: #f1faff; padding: 20px; border-radius: 15px; }
+    footer { text-align: center; color: white; opacity: 0.8; padding: 20px; margin-top: 40px; }
+
+    /* Chatbot */
+    #chat-widget {
+      position: fixed; bottom: 20px; right: 20px; width: 320px;
+      background: white; border-radius: 15px; box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+      display: flex; flex-direction: column; overflow: hidden; z-index: 1050;
+    }
+    .chat-header {
+      background: #023e8a; color: white; padding: 12px 15px; font-weight: 600;
+      display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+    }
+    .chat-body {
+      height: 300px; overflow-y: auto; padding: 15px; font-size: 0.9rem;
+      display: none; flex-direction: column; gap: 10px; background: #f8f9fa;
+    }
+    .chat-footer { display: none; padding: 10px; background: white; border-top: 1px solid #ddd; }
+    .msg-user { align-self: flex-end; background: #00b4d8; color: white; padding: 8px 12px; border-radius: 15px 15px 0 15px; max-width: 85%; }
+    .msg-ai { align-self: flex-start; background: #e9ecef; color: #333; padding: 8px 12px; border-radius: 15px 15px 15px 0; max-width: 85%; }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar navbar-expand-lg navbar-dark">
+    <div class="container">
+      <a class="navbar-brand fw-bold" href="/home">
+        <img src="{{ url_for('static', filename='logo.png') }}" alt="logo" height="40" class="me-2">
+        {{ app_name }}
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse justify-content-end" id="navbarNav">
+        <ul class="navbar-nav">
+          <li class="nav-item"><a href="/home" class="nav-link {% if active_page == 'home' %}active-nav{% endif %}">Beranda</a></li>
+          <li class="nav-item"><a href="/search" class="nav-link {% if active_page == 'search' %}active-nav{% endif %}">Pencarian</a></li>
+          <li class="nav-item"><a href="/favorites" class="nav-link {% if active_page == 'favorites' %}active-nav{% endif %}">Daftar Tersimpan</a></li>
+          <li class="nav-item"><a href="/about" class="nav-link {% if active_page == 'about' %}active-nav{% endif %}">Tentang</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container content">
+    <h2 class="text-center mb-4">Cari Rumah Sakit</h2>
+    <form method="POST" action="/search" class="d-flex justify-content-center">
+      <input type="text" name="kota" class="form-control w-50 me-2" placeholder="Masukkan nama kota (contoh: Yogyakarta)" value="{{ kota or '' }}">
+      <button type="submit" class="btn btn-primary">🔍 Cari</button>
+      {% if tempat_wisata %}
+        <a href="{{ url_for('export_csv') }}" class="btn btn-success ms-2" style="border-radius: 20px; font-weight: 600;">
+          <i class="bi bi-file-earmark-spreadsheet"></i> Unduh CSV
+        </a>
+      {% endif %}
+    </form>
+
+    {% if pesan %}
+      <div class="alert alert-warning text-center mt-4">{{ pesan }}</div>
+    {% endif %}
+
+{% if tempat_wisata %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-5">
+    <h4 class="mb-0">
+      Hasil untuk: <span class="text-primary">{{ kota }}</span>
+      <small class="text-muted fs-6">({{ tempat_wisata | length }} rumah sakit, urut rating tertinggi)</small>
+    </h4>
+  </div>
+
+  <input type="text" id="filter-rs" class="form-control mt-3" placeholder="Filter hasil: ketik nama, jenis, atau alamat...">
+
+  <div class="row mt-3" id="daftar-rs">
+    {% for tempat in tempat_wisata %}
+      <div class="col-md-4 mb-4 item-rs">
+        <div class="card h-100">
+
+          <img
+            src="{{ tempat.thumbnail }}"
+            class="card-img-top"
+            alt="Foto {{ tempat.name }}"
+            loading="lazy"
+            onerror="this.onerror=null; this.src='https://placehold.co/800x600?text=Gambar+Tidak+Tersedia';"
+          >
+
+          <div class="card-body">
+            <h5 class="card-title">{{ tempat.name }}</h5>
+
+            <p class="mb-2"><span class="badge bg-primary-subtle text-primary-emphasis">{{ tempat.type }}</span></p>
+
+            <p class="card-text mb-2"><b>Rating:</b> ⭐ {{ tempat.rating }}</p>
+
+            <p class="card-text mb-2"><small class="text-muted">{{ tempat.reviews_count }} ulasan</small></p>
+
+            <p class="card-text text-muted small">{{ tempat.address }}</p>
+
+            {% if tempat.phone %}
+              <p class="mb-2 small">
+                <i class="bi bi-telephone-fill text-primary"></i>
+                <a href="tel:{{ tempat.phone_tel }}" class="text-decoration-none">{{ tempat.phone }}</a>
+                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 ms-1"
+                        onclick="navigator.clipboard.writeText('{{ tempat.phone }}'); this.innerText='Tersalin ✓'">
+                  <i class="bi bi-clipboard"></i> Salin
+                </button>
+              </p>
+            {% else %}
+              <p class="mb-2 small text-muted"><i class="bi bi-telephone-x"></i> Nomor telepon tidak tersedia</p>
+            {% endif %}
+
+            {% if tempat.website %}
+              <p class="mb-2 small">
+                <i class="bi bi-globe text-primary"></i>
+                <a href="{{ tempat.website }}" target="_blank" rel="noopener" class="text-decoration-none">Website</a>
+              </p>
+            {% endif %}
+
+            <a href="{{ url_for('detail', id=tempat.id, kota=kota) }}" class="btn btn-primary btn-sm w-100 mt-auto">Lihat Detail</a>
+          </div>
+
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="chart-container">
+    <h5 class="text-center mb-3">Top 10 Rumah Sakit di {{ kota }} (Rating)</h5>
+    <canvas id="ratingChart" data-labels='{{ chart_labels | tojson }}' data-values='{{ chart_values | tojson }}'></canvas>
+  </div>
+{% endif %}
+
+  </div>
+
+  <footer>
+    <p>© 2026 {{ company }} | {{ app_name }}</p>
+  </footer>
+
+  <div id="chat-widget">
+    <div class="chat-header" onclick="toggleChat()">
+      <span>🤖 Asisten Rumah Sakit AI</span>
+      <span id="chat-toggle-icon">🔼</span>
+    </div>
+    <div class="chat-body" id="chat-body">
+      <div class="msg-ai">Halo! Aku asisten AI {{ app_name }}. Ada yang ingin kamu tanyakan soal rumah sakit atau rute menuju rumah sakit di {{ kota or 'kota tujuanmu' }}?</div>
+    </div>
+    <div class="chat-footer" id="chat-footer">
+      <div class="input-group">
+        <input type="text" id="chat-input" class="form-control" placeholder="Ketik pesan..." onkeypress="handleEnter(event)">
+        <button onclick="sendMessage()" class="btn btn-primary">➤</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+  {% if chart_labels %}
+  <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      const canvas = document.getElementById('ratingChart');
+      const chartLabels = JSON.parse(canvas.dataset.labels);
+      const chartValues = JSON.parse(canvas.dataset.values);
+
+      new Chart(canvas, {
+        type: 'bar',
+        data: {
+          labels: chartLabels,
+          datasets: [{ label: 'Rating', data: chartValues, backgroundColor: '#00b4d8', borderRadius: 5 }]
+        },
+        options: { responsive: true, scales: { y: { beginAtZero: true, max: 5 } } }
+      });
+
+      // Filter kartu rumah sakit
+      const filter = document.getElementById('filter-rs');
+      if (filter) {
+        filter.addEventListener('input', function() {
+          const q = this.value.toLowerCase();
+          document.querySelectorAll('.item-rs').forEach(el => {
+            el.style.display = el.innerText.toLowerCase().includes(q) ? '' : 'none';
+          });
+        });
+      }
+    });
+  </script>
+  {% endif %}
+
+  <script>
+    const chatBody = document.getElementById('chat-body');
+    const chatFooter = document.getElementById('chat-footer');
+    const chatIcon = document.getElementById('chat-toggle-icon');
+
+    function escapeHtml(s) {
+      return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function toggleChat() {
+      const isHidden = chatBody.style.display === 'none' || chatBody.style.display === '';
+      chatBody.style.display = isHidden ? 'flex' : 'none';
+      chatFooter.style.display = isHidden ? 'block' : 'none';
+      chatIcon.innerText = isHidden ? '🔽' : '🔼';
+      if (isHidden) chatBody.scrollTop = chatBody.scrollHeight;
+    }
+
+    function handleEnter(e) { if (e.key === 'Enter') sendMessage(); }
+
+    async function sendMessage() {
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      chatBody.innerHTML += `<div class="msg-user">${escapeHtml(text)}</div>`;
+      input.value = '';
+      chatBody.scrollTop = chatBody.scrollHeight;
+
+      const loadingId = 'loading-' + Date.now();
+      chatBody.innerHTML += `<div id="${loadingId}" class="msg-ai"><em>Sedang berpikir...</em></div>`;
+      chatBody.scrollTop = chatBody.scrollHeight;
+
+      try {
+        const response = await fetch('/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: text })
+        });
+        const data = await response.json();
+        document.getElementById(loadingId).remove();
+        const reply = escapeHtml(data.response || data.error || 'Tidak ada balasan.').replace(/\n/g, '<br>');
+        chatBody.innerHTML += `<div class="msg-ai">${reply}</div>`;
+      } catch (error) {
+        document.getElementById(loadingId).remove();
+        chatBody.innerHTML += `<div class="msg-ai text-danger">Maaf, koneksi ke AI terputus.</div>`;
+      }
+      chatBody.scrollTop = chatBody.scrollHeight;
+    }
+  </script>
+</body>
+</html>

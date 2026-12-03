@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Detail Rumah Sakit | {{ app_name }}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(to bottom right, #00b4d8, #0077b6);
+      color: #023e8a;
+      min-height: 100vh;
+    }
+    .navbar { background: rgba(0, 0, 0, 0.25); }
+    .nav-link { color: #fff !important; opacity: 0.85; transition: 0.3s; }
+    .nav-link:hover, .nav-link.active {
+      color: #90e0ef !important; opacity: 1; font-weight: 600; border-bottom: 2px solid #90e0ef;
+    }
+    .content {
+      background: white; border-radius: 15px; padding: 30px; margin: 30px auto;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1); max-width: 900px;
+    }
+    .btn-back, .btn-map, .btn-favorite { border-radius: 20px; font-weight: 600; padding: 8px 20px; }
+    .btn-back { background: #0077b6; color: white; text-decoration: none; }
+    .btn-back:hover { background: #0096c7; color: white; }
+    .btn-map { background: #90e0ef; color: #023e8a; text-decoration: none; }
+    .btn-map:hover { background: #48cae4; color: white; }
+    footer { text-align: center; color: white; opacity: 0.8; padding: 20px; }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar navbar-expand-lg navbar-dark">
+    <div class="container">
+      <a class="navbar-brand fw-bold" href="/home">
+        <img src="{{ url_for('static', filename='logo.png') }}" alt="logo" height="40" class="me-2">
+        {{ app_name }}
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse justify-content-end" id="navbarNav">
+        <ul class="navbar-nav">
+          <li class="nav-item"><a href="/home" class="nav-link {% if active_page == 'home' %}active{% endif %}">Beranda</a></li>
+          <li class="nav-item"><a href="/search" class="nav-link {% if active_page == 'search' %}active{% endif %}">Pencarian</a></li>
+          <li class="nav-item"><a href="/favorites" class="nav-link {% if active_page == 'favorites' %}active{% endif %}">Daftar Tersimpan</a></li>
+          <li class="nav-item"><a href="/about" class="nav-link {% if active_page == 'about' %}active{% endif %}">Tentang</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+<!-- Flash message -->
+<div class="container mt-3" style="max-width: 900px;">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ 'success' if category == 'success' else ('warning' if category == 'warning' else 'info') }} alert-dismissible fade show shadow-sm" role="alert">
+          <i class="bi {{ 'bi-check-circle-fill' if category == 'success' else 'bi-info-circle-fill' }} me-2"></i>
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+</div>
+
+  <div class="content">
+    {% if tempat %}
+      <div class="text-center">
+        <img src="{{ tempat.thumbnail }}" class="img-fluid rounded mb-3" alt="{{ tempat.name }}" style="max-height: 300px; object-fit: cover; width: 100%;">
+
+        <h3>{{ tempat.name }}</h3>
+        <p class="mb-1"><span class="badge bg-primary-subtle text-primary-emphasis fs-6">{{ tempat.type }}</span></p>
+        <p class="text-muted">{{ tempat.address }}</p>
+
+        <!-- Kontak -->
+        <div class="mb-3">
+          {% if tempat.phone %}
+            <p class="mb-2">
+              <i class="bi bi-telephone-fill text-primary"></i>
+              <a href="tel:{{ tempat.phone_tel }}" class="text-decoration-none">{{ tempat.phone }}</a>
+              <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 ms-2"
+                      onclick="navigator.clipboard.writeText('{{ tempat.phone }}'); this.innerText='Tersalin ✓'">
+                <i class="bi bi-clipboard"></i> Salin
+              </button>
+            </p>
+          {% else %}
+            <p class="text-muted small mb-2"><i class="bi bi-telephone-x"></i> Nomor telepon tidak tersedia</p>
+          {% endif %}
+
+          {% if tempat.website %}
+            <p class="mb-2">
+              <i class="bi bi-globe text-primary"></i>
+              <a href="{{ tempat.website }}" target="_blank" rel="noopener" class="text-decoration-none">{{ tempat.website }}</a>
+            </p>
+          {% else %}
+            <p class="text-muted small mb-2"><i class="bi bi-globe"></i> Website tidak tersedia</p>
+          {% endif %}
+
+          {% if tempat.hours is string and tempat.hours %}
+            <p class="text-muted small mb-0"><i class="bi bi-clock"></i> {{ tempat.hours }}</p>
+          {% endif %}
+        </div>
+
+        <!-- Rating -->
+        <div class="mb-3">
+          <span class="badge bg-warning text-dark fs-6">Rating Asli: ⭐ {{ tempat.rating }}</span>
+          <div class="text-muted small mt-1">Berdasarkan {{ tempat.reviews_count }} ulasan Google</div>
+        </div>
+
+        {% if tempat.description and tempat.description != tempat.type %}
+          <p>{{ tempat.description }}</p>
+        {% endif %}
+
+        {% if cuaca %}
+        <div class="alert alert-info mt-4 mb-4 d-flex align-items-center justify-content-center mx-auto" style="max-width: 400px; border-radius: 15px;">
+            <img src="https://openweathermap.org/img/wn/{{ cuaca.ikon }}@2x.png" alt="ikon cuaca" width="50">
+            <div class="ms-3 text-start text-dark">
+                <h6 class="mb-0 fw-bold">Cuaca Area {{ kota | title }}</h6>
+                <small>{{ cuaca.deskripsi | title }} | Suhu: <b>{{ cuaca.suhu }}°C</b></small><br>
+                <small>Kelembapan: {{ cuaca.kelembapan }}%</small>
+            </div>
+        </div>
+        {% else %}
+        <div class="alert alert-secondary mt-4 mb-4 text-center mx-auto" style="max-width: 400px; border-radius: 15px;">
+            <small>Data cuaca saat ini tidak tersedia untuk area ini.</small>
+        </div>
+        {% endif %}
+
+        <!-- Aksi -->
+        <div class="d-flex justify-content-between align-items-center mt-4 flex-wrap gap-2">
+          <a href="{{ url_for('search', kota=kota) }}" class="btn btn-back">⬅ Kembali</a>
+
+          <form action="{{ url_for('add_favorite') }}" method="POST" class="d-inline m-0">
+              <input type="hidden" name="place_name" value="{{ tempat.name }}">
+              <input type="hidden" name="address" value="{{ tempat.address }}">
+              <input type="hidden" name="rating" value="{{ tempat.rating }}">
+              <input type="hidden" name="image_url" value="{{ tempat.thumbnail }}">
+              <input type="hidden" name="kota" value="{{ kota }}">
+              <input type="hidden" name="phone" value="{{ tempat.phone or '' }}">
+              <input type="hidden" name="website" value="{{ tempat.website or '' }}">
+              <input type="hidden" name="jenis" value="{{ tempat.type }}">
+
+              <button type="submit" class="btn btn-warning btn-favorite text-dark shadow-sm">
+                  <i class="bi bi-bookmark-plus-fill"></i> Simpan ke Daftar
+              </button>
+          </form>
+
+          <a href="{{ tempat.maps_link }}" target="_blank" rel="noopener" class="btn btn-map">📍 Buka di Google Maps</a>
+        </div>
+      </div>
+    {% else %}
+      <div class="alert alert-danger text-center">
+        {{ pesan or 'Data tidak ditemukan.' }}
+        <div class="mt-2"><a href="{{ url_for('search') }}" class="btn btn-back btn-sm">Kembali ke Pencarian</a></div>
+      </div>
+    {% endif %}
+  </div>
+
+  <footer>
+    <p>© 2026 {{ company }} | {{ app_name }}</p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

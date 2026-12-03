@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tentang {{ app_name }}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+  <style>
+    body { font-family: 'Poppins', sans-serif; background: #f0f8ff; color: #023e8a; }
+    .navbar { background: #0077b6; }
+    .nav-link { color: #fff !important; opacity: 0.85; transition: 0.3s; }
+    .nav-link:hover, .nav-link.active {
+      color: #90e0ef !important; opacity: 1; font-weight: 600; border-bottom: 2px solid #90e0ef;
+    }
+    .about-section { padding: 80px 20px; }
+    .about-section h2 { font-weight: 700; margin-bottom: 20px; }
+    .about-section p { font-size: 1.1rem; line-height: 1.8; }
+    footer { background: #023e8a; color: #fff; text-align: center; padding: 15px; }
+    .feature-box {
+      background: white; border-radius: 10px; padding: 30px; margin-bottom: 30px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.05); transition: transform 0.3s, box-shadow 0.3s; height: 100%;
+    }
+    .feature-box:hover { transform: translateY(-10px); box-shadow: 0 15px 30px rgba(0,0,0,0.1); }
+    .feature-icon { font-size: 2.5rem; color: #0077b6; margin-bottom: 15px; }
+    .developer-profile {
+      text-align: center; padding: 40px; background: white; border-radius: 10px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+    }
+    .faq-item { margin-bottom: 20px; border: 1px solid #e0e0e0; border-radius: 10px; overflow: hidden; }
+    .faq-question {
+      background: #0077b6; color: white; padding: 15px 20px; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .faq-answer { padding: 15px 20px; background: white; display: none; }
+    .section-title { text-align: center; margin-bottom: 50px; position: relative; }
+    .section-title::after {
+      content: ''; position: absolute; width: 100px; height: 4px; background: #0077b6;
+      bottom: -10px; left: 50%; transform: translateX(-50%);
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar navbar-expand-lg navbar-dark">
+    <div class="container">
+      <a class="navbar-brand fw-bold" href="/home">
+        <img src="{{ url_for('static', filename='logo.png') }}" alt="logo" height="40" class="me-2">
+        {{ app_name }}
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse justify-content-end" id="navbarNav">
+        <ul class="navbar-nav">
+          <li class="nav-item"><a href="/home" class="nav-link {% if active_page == 'home' %}active{% endif %}">Beranda</a></li>
+          <li class="nav-item"><a href="/search" class="nav-link {% if active_page == 'search' %}active{% endif %}">Pencarian</a></li>
+          <li class="nav-item"><a href="/favorites" class="nav-link {% if active_page == 'favorites' %}active{% endif %}">Daftar Tersimpan</a></li>
+          <li class="nav-item"><a href="/about" class="nav-link {% if active_page == 'about' %}active{% endif %}">Tentang</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <section class="about-section container">
+    <div class="row align-items-center">
+      <div class="col-md-6">
+        <h2>Tentang Aplikasi</h2>
+        <p><b>{{ app_name }}</b> adalah aplikasi internal {{ company }} yang membantu tim sales mencari dan mendata rumah sakit berdasarkan kota dengan cepat. Data diambil dari informasi publik Google Maps dan disajikan secara ringkas, terstruktur, dan mudah diunduh.</p>
+        <p>Tujuan kami adalah <b>menghemat waktu pendataan</b> sehingga tim dapat lebih fokus pada kunjungan dan komunikasi dengan rumah sakit.</p>
+      </div>
+      <div class="col-md-6">
+        <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo {{ app_name }}" class="img-fluid rounded shadow">
+      </div>
+    </div>
+  </section>
+
+  <section class="py-5">
+    <div class="container">
+      <h2 class="section-title">Mengapa Menggunakan {{ app_name }}?</h2>
+
+      <div class="row">
+        <div class="col-md-4">
+          <div class="feature-box">
+            <div class="feature-icon"><i class="bi bi-search"></i></div>
+            <h4>Pencarian Rumah Sakit Cerdas</h4>
+            <p>Memanfaatkan SerpAPI untuk menampilkan rumah sakit di kota pilihan secara real-time. Cukup masukkan nama kota untuk mendapatkan puluhan hasil lengkap dengan kontak.</p>
+          </div>
+        </div>
+
+        <div class="col-md-4">
+          <div class="feature-box">
+            <div class="feature-icon"><i class="bi bi-bar-chart-fill"></i></div>
+            <h4>Urut Berdasarkan Rating</h4>
+            <p>Rumah sakit diurutkan dari rating tertinggi, lalu jumlah ulasan terbanyak. Tersedia grafik Top 10 per kota.</p>
+          </div>
+        </div>
+
+        <div class="col-md-4">
+          <div class="feature-box">
+            <div class="feature-icon"><i class="bi bi-file-earmark-spreadsheet-fill"></i></div>
+            <h4>Pendataan Siap Pakai</h4>
+            <p>Unduh hasil pencarian sebagai CSV, simpan rumah sakit target ke daftar, tambahkan catatan kunjungan, dan buka lokasinya langsung di Google Maps.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="py-5">
+    <div class="container">
+      <h2 class="section-title">Tentang Pengembang</h2>
+      <div class="row justify-content-center">
+        <div class="col-lg-6">
+          <div class="developer-profile">
+            <img src="{{ url_for('static', filename='foto-saya.jpg') }}"
+                 alt="Foto Pengembang"
+                 style="cursor:pointer; width:180px; height:180px; object-fit:cover; border-radius:50%; border:5px solid #0077b6; margin-bottom:20px;"
+                 data-bs-toggle="modal" data-bs-target="#fotoModal">
+
+            <h4>ARYO BIMO PAMUNGKAS</h4>
+            <p class="text-muted">Developer</p>
+            <p>Aplikasi ini dikembangkan untuk menjawab kebutuhan tim sales dalam mendata rumah sakit. Dengan mengintegrasikan beberapa API eksternal, saya ingin menghadirkan alat yang praktis, akurat, dan mudah digunakan sehari-hari.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Modal foto -->
+  <div class="modal fade" id="fotoModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content bg-transparent border-0">
+        <img src="{{ url_for('static', filename='foto-saya.jpg') }}" class="img-fluid rounded" alt="Foto Besar">
+      </div>
+    </div>
+  </div>
+
+  <section class="py-5">
+    <div class="container">
+      <h2 class="section-title">Pertanyaan yang Sering Diajukan</h2>
+      <div class="row">
+        <div class="col-md-12">
+          <div class="faq-item">
+            <div class="faq-question">
+              <span>Bagaimana cara menggunakan {{ app_name }}?</span>
+              <i class="bi bi-chevron-down"></i>
+            </div>
+            <div class="faq-answer">
+              <p>Buka menu Pencarian, masukkan nama kota, lalu lihat daftar rumah sakit beserta grafik Top 10. Buka detail untuk informasi lengkap, simpan rumah sakit target ke daftar, atau unduh seluruh hasil sebagai CSV.</p>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <div class="faq-question">
+              <span>Dari mana sumber data rumah sakit?</span>
+              <i class="bi bi-chevron-down"></i>
+            </div>
+            <div class="faq-answer">
+              <p>Data diambil dari Google Maps melalui SerpAPI, sehingga mengikuti informasi publik yang tampil di Google. Nomor telepon, website, atau jam buka bisa saja tidak tersedia atau berubah, jadi sebaiknya dikonfirmasi sebelum kunjungan.</p>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <div class="faq-question">
+              <span>Di mana daftar rumah sakit yang saya simpan disimpan?</span>
+              <i class="bi bi-chevron-down"></i>
+            </div>
+            <div class="faq-answer">
+              <p>Daftar tersimpan di database aplikasi dan dikaitkan dengan browser yang Anda gunakan (tanpa login). Jika cookie browser dihapus atau Anda berpindah perangkat, daftar tidak akan muncul. Gunakan fitur unduh CSV untuk cadangan data.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p class="mb-0">© 2026 {{ company }} | {{ app_name }}</p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      document.querySelectorAll('.faq-question').forEach(question => {
+        question.addEventListener('click', () => {
+          const answer = question.nextElementSibling;
+          const icon = question.querySelector('i');
+          const open = answer.style.display === 'block';
+          answer.style.display = open ? 'none' : 'block';
+          icon.style.transition = 'transform 0.3s';
+          icon.style.transform = open ? 'rotate(0)' : 'rotate(180deg)';
+        });
+      });
+    });
+  </script>
+</body>
+</html>
